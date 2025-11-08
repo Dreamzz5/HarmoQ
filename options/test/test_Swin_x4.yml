@@ -1,0 +1,119 @@
+name: test_HarmoQ_Swin_x4_bit2
+model_type: TDQuantModel
+scale: 4
+num_gpu: 1
+manual_seed: 0
+gpu: 0
+cali_data: keydata/cali_data_x4.pth
+bit: 2
+quant:
+  hook_per_layer: True
+  hook_per_block: False
+  qkv_separation: True
+  
+use_scale: True
+enable_replace_w: True
+replace_w_coe: 20000
+
+better: True
+# dataset and data loader settings
+datasets:
+  test_1:
+    task: SR
+    name: Set5
+    type: PairedImageDataset
+    dataroot_gt: dataset/Set5/HR
+    dataroot_lq: dataset/Set5/LR_bicubic/X4
+    filename_tmpl: '{}x4'
+    io_backend:
+      type: disk
+  test_2:
+    task: SR
+    name: Set14
+    type: PairedImageDataset
+    dataroot_gt: dataset/Set14/HR
+    dataroot_lq: dataset/Set14/LR_bicubic/X4
+    filename_tmpl: '{}x4'
+    io_backend:
+      type: disk
+  test_3:
+    task: SR
+    name: B100
+    type: PairedImageDataset
+    dataroot_gt: dataset/B100/HR
+    dataroot_lq: dataset/B100/LR_bicubic/X4
+    filename_tmpl: '{}x4'
+    io_backend:
+      type: disk
+  test_4:
+    task: SR
+    name: Urban100
+    type: PairedImageDataset
+    dataroot_gt: dataset/Urban100/HR
+    dataroot_lq: dataset/Urban100/LR_bicubic/X4
+    filename_tmpl: '{}x4'
+    io_backend:
+      type: disk
+  test_5:
+    task: SR
+    name: Manga109
+    type: PairedImageDataset
+    dataroot_gt: dataset/Manga109/HR
+    dataroot_lq: dataset/Manga109/LR_bicubic/X4
+    filename_tmpl: '{}_LRBI_x4'
+    io_backend:
+      type: disk
+
+# network structures
+network_g:
+  type: SwinIR
+  upscale: 4
+  img_size: 64
+  window_size: 8
+  img_range: 1.
+  depths: [6,6,6,6]
+  embed_dim: 60
+  num_heads: [6,6,6,6]
+  mlp_ratio: 2
+  upsampler: pixelshuffledirect
+
+network_Q:
+  type: SwinIR
+  upscale: 4
+  img_size: 64
+  window_size: 8
+  img_range: 1.
+  depths: [6,6,6,6]
+  embed_dim: 60
+  num_heads: [6,6,6,6]
+  mlp_ratio: 2
+  upsampler: pixelshuffledirect
+
+
+
+# paths
+pathFP:
+  pretrain_network_FP: ./pretrained_models/SwinIR/002_lightweightSR_DIV2K_s64w8_SwinIR-S_x4.pth # trained on DIV2K
+  strict_load_FP: true
+
+path:
+  pretrain_network_Q: experiments/HarmoQ_Swin_x4_bit2/models/net_Q_3200.pth # trained on DIV2K
+  param_key_g: params_ema
+  strict_load_Q: true
+  
+# validation settings
+val:
+  save_img: true
+  suffix: ~  # add suffix to saved images, if None, use exp name
+  selfensemble_testing: false
+  patchwise_testing: false
+
+  metrics:
+    psnr: # metric name, can be arbitrary
+      type: calculate_psnr
+      crop_border: 4
+      test_y_channel: true
+    ssim:
+      type: calculate_ssim
+      crop_border: 4
+      test_y_channel: true
